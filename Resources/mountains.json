@@ -1,0 +1,26 @@
+[
+  {
+    "id": "prau",
+    "name": "Gunung Prau",
+    "region": "Wonosobo, Central Java",
+    "summit": { "latitude": -7.1972, "longitude": 109.9322 },
+    "summitElevation": 2565,
+    "trailheads": [
+      {
+        "id": "patak-banteng",
+        "name": "Patak Banteng",
+        "location": { "latitude": -7.20922, "longitude": 109.92373 },
+        "note": "Point from a hiker GPS tracklog (2013). The actual route is found on OpenStreetMap."
+      }
+    ],
+    "contacts": [
+      { "name": "Basarnas (Search and Rescue)", "phone": "115" },
+      { "name": "Prau tourism village", "phone": "085875663666" }
+    ],
+    "sources": [
+      "Summit coordinates: gunungbagging.com/dieng",
+      "Trailhead coordinates: santridanalam.com, Patak Banteng GPS tracklog",
+      "Tourism village contact: jadesta.kemenpar.go.id"
+    ]
+  }
+]
