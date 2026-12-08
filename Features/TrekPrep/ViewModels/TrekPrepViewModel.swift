@@ -101,19 +101,6 @@ final class TrekPrepViewModel {
         return items
     }
 
-    var planText: String {
-        var lines = [
-            "Hiking plan (Trek)",
-            "\(data.mountain.name) via \(data.trailhead.name)",
-            "Start \(TrekFormat.time(departure)), summit around \(TrekFormat.time(summitArrival))"
-        ]
-        if let rain = rainAfterSummit {
-            lines.append("Heading down before \(TrekFormat.time(rain.time)) (rain \(rain.precipitationProbability)%)")
-        }
-        lines.append("Emergency: Basarnas 115")
-        return lines.joined(separator: "\n")
-    }
-
     static func nextHalfHour(after date: Date) -> Date {
         let calendar = Calendar.current
         let minute = calendar.component(.minute, from: date)

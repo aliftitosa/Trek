@@ -28,11 +28,17 @@ final class TrekMapViewModel {
     private(set) var lastTime: Date?
     /// Set when the condition here comes from a hiker report instead of the weather estimate.
     private(set) var reportedHere: Date?
+    /// Where the hiker has actually walked, one point every ~8 m, to retrace the way back.
+    private(set) var breadcrumbs: [GeoPoint] = []
+    private(set) var wrongTurn: WrongTurnAlert?
 
     @ObservationIgnored private var reports: [ReportSnapshot] = []
     @ObservationIgnored private var startTime: Date?
     @ObservationIgnored private var anchor: (time: Date, distance: Double)?
     @ObservationIgnored private let simulationStart = Date.now
+    @ObservationIgnored private var wrongTurnSamples = 0
+    /// Last position that was on the trail, the target when the hiker wanders off.
+    @ObservationIgnored private var lastOnTrail: GeoPoint?
     private let startFactor: Double
 
     /// `provider` is nil in simulation.
@@ -97,6 +103,9 @@ final class TrekMapViewModel {
         }
         calibrate(at: sample.timestamp)
         lastTime = sample.timestamp
+        recordBreadcrumb(sample.point)
+        if offTrail <= 15 { lastOnTrail = sample.point }
+        evaluateWrongTurn(at: sample.point)
         updateReportedHere()
         if result == nil, distanceAlong >= data.trail.totalDistance - 30 {
             finish(at: sample.timestamp)
@@ -134,6 +143,113 @@ final class TrekMapViewModel {
             elevationLoss: data.trail.descent,
             reachedAt: time
         )
+    }
+
+    /// Debug: walks the hiker into the side path of the next junction, to test the wrong-turn warning.
+    func simulateWrongTurn() {
+        guard isSimulated, result == nil,
+              let junction = data.trail.junctions.first(where: { $0.distance >= distanceAlong - 20 }) ?? data.trail.junctions.last,
+              let branch = junction.branches.first
+        else { return }
+        // Start at the junction, then two samples down the side path (the warning needs two in a row).
+        simulate(to: junction.distance)
+        let time = lastTime ?? .now
+        for (step, meters) in [30.0, 45.0].enumerated() {
+            guard let point = GeoMath.point(along: branch, at: meters) else { continue }
+            handle(LocationSample(point: point, altitude: nil, accuracy: 5, timestamp: time.addingTimeInterval(Double(step + 1) * 20)))
+        }
+    }
+
+    var canSimulateWrongTurn: Bool { isSimulated && !data.trail.junctions.isEmpty }
+
+    // MARK: Junctions and the way back
+
+    private func recordBreadcrumb(_ point: GeoPoint) {
+        if let last = breadcrumbs.last, GeoMath.distance(last, point) < 8 { return }
+        breadcrumbs.append(point)
+        if breadcrumbs.count > 5_000 { breadcrumbs.removeFirst(breadcrumbs.count - 5_000) }
+    }
+
+    /// Two samples in a row on a side path near a junction raise the warning; back on the trail clears it.
+    private func evaluateWrongTurn(at point: GeoPoint) {
+        guard offTrail > 15 else {
+            wrongTurnSamples = 0
+            wrongTurn = nil
+            return
+        }
+        guard let junction = data.trail.junctions.min(by: { GeoMath.distance($0.location, point) < GeoMath.distance($1.location, point) }),
+              GeoMath.distance(junction.location, point) < 150,
+              JunctionGuide.isOnSideBranch(point, at: junction, offTrail: offTrail)
+        else {
+            wrongTurnSamples = 0
+            return
+        }
+        wrongTurnSamples += 1
+        if wrongTurnSamples >= 2 {
+            wrongTurn = WrongTurnAlert(junction: junction, distanceBack: GeoMath.distance(point, junction.location))
+        }
+    }
+
+    /// The next fork within 200 m ahead (or just passed).
+    var nextJunction: Junction? {
+        data.trail.junctions.first { $0.distance > distanceAlong - 10 && $0.distance - distanceAlong < 200 }
+    }
+
+    func turn(at junction: Junction) -> TurnDirection {
+        JunctionGuide.turn(at: junction, on: data.trail)
+    }
+
+    /// Changes from nil to an id when the hiker reaches a junction, to trigger a haptic.
+    var arrivedJunctionID: Int? {
+        guard let junction = nextJunction, abs(junction.distance - distanceAlong) < 15 else { return nil }
+        return junction.id
+    }
+
+    /// Where to walk to get back on the trail, if the hiker is not on it.
+    var wayBack: WayBack? {
+        guard let here = userPoint else { return nil }
+        if let wrongTurn {
+            let distance = GeoMath.distance(here, wrongTurn.junction.location)
+            return WayBack(
+                title: "Wrong way",
+                detail: "This is a side path. Walk back \(TrekFormat.meters(distance)) to the junction and \(turn(at: wrongTurn.junction).instruction.lowercased()).",
+                target: wrongTurn.junction.location,
+                distance: distance
+            )
+        }
+        guard isOffTrail else { return nil }
+        let target = lastOnTrail ?? data.trail.interpolated(at: distanceAlong).location
+        let distance = GeoMath.distance(here, target)
+        return WayBack(
+            title: "Off the trail",
+            detail: "Retrace your steps \(TrekFormat.meters(distance)) to where you left the trail.",
+            target: target,
+            distance: distance
+        )
+    }
+
+    /// Compass bearing from the hiker to `target`.
+    func bearing(to target: GeoPoint) -> Double? {
+        userPoint.map { GeoMath.bearing($0, target) }
+    }
+
+    /// Direction the trail runs at the hiker's position (for the third-person camera).
+    var travelBearing: Double {
+        let total = data.trail.totalDistance
+        let start = min(distanceAlong, max(total - 30, 0))
+        let a = data.trail.interpolated(at: start).location
+        let b = data.trail.interpolated(at: min(start + 30, total)).location
+        return GeoMath.bearing(a, b)
+    }
+
+    /// Trail already walked, drawn dimmed.
+    var passedLocations: [GeoPoint] {
+        data.trail.locations(from: 0, to: distanceAlong)
+    }
+
+    /// The next 250 m, highlighted.
+    var aheadLocations: [GeoPoint] {
+        data.trail.locations(from: distanceAlong, to: distanceAlong + 250)
     }
 
     // MARK: Conditions

@@ -3,6 +3,7 @@ import SwiftUI
 /// Bottom sheet during the hike: ETAs, mountain profile and live conditions.
 struct TrekPanel: View {
     let viewModel: TrekMapViewModel
+    let camera: TrekCameraModel
     @State private var showsReport = false
 
     var body: some View {
@@ -47,6 +48,8 @@ struct TrekPanel: View {
                     )
                     .foregroundStyle(TrekColor.accent)
                 }
+
+                DirectionPointers(viewModel: viewModel, mapHeading: camera.heading)
 
                 TrailProfileView(trail: viewModel.data.trail, conditions: viewModel.conditions, currentDistance: viewModel.distanceAlong)
 
@@ -136,6 +139,12 @@ struct SimulationControls: View {
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.bordered)
+            }
+            if viewModel.canSimulateWrongTurn {
+                Button("Try a wrong turn at the next junction", systemImage: "arrow.triangle.branch") {
+                    viewModel.simulateWrongTurn()
+                }
+                .font(.caption)
             }
         }
         .padding(12)

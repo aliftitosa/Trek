@@ -22,5 +22,52 @@
       "Trailhead coordinates: santridanalam.com, Patak Banteng GPS tracklog",
       "Tourism village contact: jadesta.kemenpar.go.id"
     ]
+  },
+  {
+    "id": "merbabu",
+    "name": "Gunung Merbabu",
+    "region": "Boyolali, Central Java",
+    "summit": { "latitude": -7.4543, "longitude": 110.4397 },
+    "summitElevation": 3142,
+    "trailheads": [
+      {
+        "id": "selo",
+        "name": "Selo",
+        "location": { "latitude": -7.48451, "longitude": 110.45997 },
+        "note": "Basecamp at Genting, Tarubatang (GPS tracklog, 2013). Booking is required at tngunungmerbabu.org."
+      }
+    ],
+    "contacts": [
+      { "name": "Basarnas (Search and Rescue)", "phone": "115" }
+    ],
+    "sources": [
+      "Summit coordinates (Kenteng Songo area): GPS by Petter Bjørstad, ii.uib.no/~petter/mountains",
+      "Trailhead coordinates: santridanalam.com, Merbabu Selo GPS tracklog",
+      "Official trails and booking: Balai Taman Nasional Gunung Merbabu, tngunungmerbabu.org"
+    ]
+  },
+  {
+    "id": "sindoro",
+    "name": "Gunung Sindoro",
+    "region": "Temanggung, Central Java",
+    "summit": { "latitude": -7.3008, "longitude": 109.9962 },
+    "summitElevation": 3153,
+    "trailheads": [
+      {
+        "id": "kledung",
+        "name": "Kledung",
+        "location": { "latitude": -7.34027, "longitude": 110.03209 },
+        "note": "Basecamp on Jl. Raya Parakan - Wonosobo, managed by Grasindo. Ojek runs to Pos 1.5."
+      }
+    ],
+    "contacts": [
+      { "name": "Basarnas (Search and Rescue)", "phone": "115" },
+      { "name": "Basecamp Sindoro via Kledung (Grasindo)", "phone": "081326971413" }
+    ],
+    "sources": [
+      "Summit coordinates: Wikipedia, Mount Sindoro",
+      "Trailhead coordinates: basecamp listing and Wikiloc tracklogs, Kledung",
+      "Basecamp contact: Instagram @grasindosindoro"
+    ]
   }
 ]

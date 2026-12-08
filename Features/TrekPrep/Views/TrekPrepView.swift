@@ -47,6 +47,8 @@ struct PrepContent: View {
                 }
                 .trekCard()
 
+                OfflineMapCard(mountainID: viewModel.data.mountain.id, trail: viewModel.data.trail)
+
                 Text("Trail briefing")
                     .font(.title3.bold())
                     .padding(.top, 4)
@@ -58,10 +60,6 @@ struct PrepContent: View {
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
-                    ShareLink(item: viewModel.planText) {
-                        Label("Share plan with family", systemImage: "square.and.arrow.up")
-                    }
-                    Divider()
                     ForEach(viewModel.data.mountain.contacts) { contact in
                         if let url = URL(string: "tel:\(contact.phone)") {
                             Link(destination: url) {

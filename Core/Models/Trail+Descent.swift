@@ -20,6 +20,9 @@ extension Trail {
                 Waypoint(name: $0.name, distance: total - $0.distance, location: $0.location, elevation: $0.elevation)
             }
         }
-        return Trail(points: flipped, waypoints: flip(waypoints), waterSources: flip(waterSources))
+        let junctions = self.junctions.reversed().map {
+            Junction(distance: total - $0.distance, location: $0.location, branches: $0.branches)
+        }
+        return Trail(points: flipped, waypoints: flip(waypoints), waterSources: flip(waterSources), junctions: junctions)
     }
 }

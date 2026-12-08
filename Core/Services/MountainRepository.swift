@@ -26,7 +26,7 @@ struct MountainRepository: Sendable {
 
         let osm = try await trails.osmData(around: center, radius: radius)
         let route = try await processor.route(in: osm, from: start, to: end)
-        let sampled = GeoMath.resample(route, spacing: 25)
+        let sampled = GeoMath.resample(route.path, spacing: 25)
         let elevations = try await elevation.elevations(for: sampled)
 
         var points: [TrailPoint] = []
@@ -37,7 +37,26 @@ struct MountainRepository: Sendable {
         }
         let waypoints = Self.waypoints(from: osm.places, along: points, trailheadName: trailhead.name)
         let water = Self.waterSources(osm.waterSources, along: points)
-        return Trail(points: points, waypoints: waypoints, waterSources: water)
+        let junctions = Self.junctions(route.junctions, along: points)
+        return Trail(points: points, waypoints: waypoints, waterSources: water, junctions: junctions)
+    }
+
+    /// Places junction sites on the resampled trail and merges sites closer than 15 m (one real fork).
+    static func junctions(_ sites: [JunctionSite], along points: [TrailPoint]) -> [Junction] {
+        let line = points.map(\.location)
+        let cumulative = points.map(\.distance)
+        let placed = sites
+            .map { site in (site, GeoMath.closestPoint(on: line, cumulative: cumulative, to: site.location).distanceAlong) }
+            .sorted { $0.1 < $1.1 }
+        var result: [Junction] = []
+        for (site, distance) in placed {
+            if let last = result.last, distance - last.distance < 15 {
+                result[result.count - 1] = Junction(distance: last.distance, location: last.location, branches: last.branches + site.branches)
+            } else {
+                result.append(Junction(distance: distance, location: site.location, branches: site.branches))
+            }
+        }
+        return result
     }
 
     /// Elevation grid around the trail (~90 m spacing) turned into 25 m contours.

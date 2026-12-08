@@ -74,4 +74,45 @@ enum GeoMath {
         }
         return best
     }
+
+    /// Compass bearing from `a` to `b`, degrees clockwise from north (0..<360).
+    static func bearing(_ a: GeoPoint, _ b: GeoPoint) -> Double {
+        let v = local(b, origin: a)
+        let degrees = atan2(v.x, v.y) * 180 / .pi
+        return (degrees + 360).truncatingRemainder(dividingBy: 360)
+    }
+
+    /// Signed turn from bearing `from` to bearing `to`, in -180...180 (positive = right).
+    static func angleDifference(from: Double, to: Double) -> Double {
+        var difference = (to - from).truncatingRemainder(dividingBy: 360)
+        if difference > 180 { difference -= 360 }
+        if difference < -180 { difference += 360 }
+        return difference
+    }
+
+    /// Distance along `line` at each of its points.
+    static func cumulativeDistances(_ line: [GeoPoint]) -> [Double] {
+        var result: [Double] = []
+        var total = 0.0
+        for (index, point) in line.enumerated() {
+            if index > 0 { total += distance(line[index - 1], point) }
+            result.append(total)
+        }
+        return result
+    }
+
+    /// The point `meters` along `line`, clamped to its ends.
+    static func point(along line: [GeoPoint], at meters: Double) -> GeoPoint? {
+        guard var previous = line.first else { return nil }
+        var walked = 0.0
+        for next in line.dropFirst() {
+            let length = distance(previous, next)
+            if length > 0, walked + length >= meters {
+                return lerp(previous, next, max(0, meters - walked) / length)
+            }
+            walked += length
+            previous = next
+        }
+        return line.last
+    }
 }

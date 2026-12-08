@@ -6,6 +6,8 @@ struct Trail: Hashable, Sendable {
     let waypoints: [Waypoint]
     /// Water sources within 150 m of the trail (from OpenStreetMap).
     var waterSources: [Waypoint] = []
+    /// Places where a side path leaves the trail, in trail order.
+    var junctions: [Junction] = []
 
     var totalDistance: Double { points.last?.distance ?? 0 }
 
